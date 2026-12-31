@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Middleware\AuthenticateAdmin;
 use App\Http\Controllers\Admins\EmailTemplateController;
 use App\Http\Controllers\Admins\EmailSenderController;
 use App\Http\Controllers\Admins\EmailLogController;
@@ -11,7 +12,7 @@ use App\Http\Controllers\Admins\EmailLogController;
 |--------------------------------------------------------------------------
 */
 
-Route::prefix('admin')->group(function () {
+Route::prefix('admin')->middleware(AuthenticateAdmin::class)->group(function () {
     // Email Template CRUD API (except index)
     Route::post('/email-templates', [EmailTemplateController::class, 'store'])->name('admin.email-templates.store');
     Route::get('/email-templates/create', [EmailTemplateController::class, 'create'])->name('admin.email-templates.create');

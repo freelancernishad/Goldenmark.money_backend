@@ -398,13 +398,8 @@ class OrderController extends Controller
      */
     public function getPayInfo(Request $request, $token)
     {
-        $orderQuery = Order::with('items')
-            ->where('payment_token', $token)
-            ->orWhere('order_number', $token);
-
-        if (is_numeric($token)) {
-            $orderQuery = $orderQuery->orWhere('id', (int) $token);
-        }
+        // Only the secret token may open an order here; IDs and order numbers are guessable.
+        $orderQuery = Order::with('items')->where('payment_token', $token);
 
         $order = $orderQuery->first();
 
@@ -430,13 +425,8 @@ class OrderController extends Controller
      */
     public function initiatePayment(Request $request, $token)
     {
-        $orderQuery = Order::with('items')
-            ->where('payment_token', $token)
-            ->orWhere('order_number', $token);
-
-        if (is_numeric($token)) {
-            $orderQuery = $orderQuery->orWhere('id', (int) $token);
-        }
+        // Only the secret token may open an order here; IDs and order numbers are guessable.
+        $orderQuery = Order::with('items')->where('payment_token', $token);
 
         $order = $orderQuery->first();
 
@@ -519,13 +509,8 @@ class OrderController extends Controller
      */
     public function payRedirect(Request $request, $token)
     {
-        $orderQuery = Order::with('items')
-            ->where('payment_token', $token)
-            ->orWhere('order_number', $token);
-
-        if (is_numeric($token)) {
-            $orderQuery = $orderQuery->orWhere('id', (int) $token);
-        }
+        // Only the secret token may open an order here; IDs and order numbers are guessable.
+        $orderQuery = Order::with('items')->where('payment_token', $token);
 
         $order = $orderQuery->firstOrFail();
 

@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Middleware\AuthenticateAdmin;
 use App\Http\Controllers\Goldenmarkmoney\Shop\CategoryController;
 use App\Http\Controllers\Goldenmarkmoney\Shop\FilterController;
 use App\Http\Controllers\Goldenmarkmoney\Shop\ProductController;
@@ -10,58 +11,21 @@ use App\Http\Controllers\Goldenmarkmoney\Shop\AdminStripeTaxRegistrationControll
 use App\Http\Controllers\Goldenmarkmoney\Shop\AdminTaxReportController;
 use App\Http\Controllers\Goldenmarkmoney\Shop\DeliveryMethodController;
 
-// Public & Admin Shop API Endpoints
+// Public Shop API Endpoints (storefront, guest checkout)
 Route::prefix('v1/shop')->group(function () {
-    // Delivery Methods CRUD
     Route::get('delivery-methods', [DeliveryMethodController::class, 'index']);
-    Route::post('delivery-methods', [DeliveryMethodController::class, 'store']);
-    Route::put('delivery-methods/{id}', [DeliveryMethodController::class, 'update']);
-    Route::delete('delivery-methods/{id}', [DeliveryMethodController::class, 'destroy']);
-    // Admin Stripe Tax Registration Routes
-    Route::get('admin/stripe-tax-registrations', [AdminStripeTaxRegistrationController::class, 'index']);
-    Route::post('admin/stripe-tax-registrations', [AdminStripeTaxRegistrationController::class, 'store']);
-    Route::post('admin/stripe-tax-registrations/bulk', [AdminStripeTaxRegistrationController::class, 'bulkAdd']);
-
-    // Admin Tax Analytics & Sales Reports Routes
-    Route::get('admin/tax-reports', [AdminTaxReportController::class, 'index']);
-    Route::get('admin/tax-reports/export-csv', [AdminTaxReportController::class, 'exportCsv']);
-    // Categories CRUD
     Route::get('categories', [CategoryController::class, 'index']);
-    Route::post('categories', [CategoryController::class, 'store']);
-    Route::put('categories/{id}', [CategoryController::class, 'update']);
-    Route::delete('categories/{id}', [CategoryController::class, 'destroy']);
-
-    // Filters & Filter Groups CRUD
     Route::get('filters', [FilterController::class, 'index']);
-    Route::post('filters', [FilterController::class, 'store']);
-    Route::post('filter-groups', [FilterController::class, 'storeGroup']);
-    Route::delete('filter-groups/{id}', [FilterController::class, 'destroyGroup']);
-    Route::delete('filter-values/{id}', [FilterController::class, 'destroyValue']);
-
-    // Products CRUD & S3 Image Upload
     Route::get('products', [ProductController::class, 'index']);
     Route::get('products/{idOrSlug}', [ProductController::class, 'show']);
-    Route::post('products', [ProductController::class, 'store']);
-    Route::post('upload-image', [ProductController::class, 'uploadImage']);
-    Route::put('products/{id}', [ProductController::class, 'update']);
-    Route::delete('products/{id}', [ProductController::class, 'destroy']);
 
-    // Orders CRUD & Status
-    Route::get('orders', [OrderController::class, 'index']);
-    Route::get('orders/{id}', [OrderController::class, 'show']);
+    // Customer places an order
     Route::post('orders', [OrderController::class, 'store']);
-    Route::post('orders/{id}/approve', [OrderController::class, 'approveOrder']);
-    Route::post('orders/{id}/resend-payment-link', [OrderController::class, 'resendPaymentLink']);
-    
+
     // Public Payment Gateway Endpoints (Unique Token - NO direct database ID)
     Route::get('pay/{token}', [OrderController::class, 'getPayInfo']);
     Route::match(['get', 'post'], 'pay/{token}/initiate', [OrderController::class, 'initiatePayment']);
     Route::get('pay/{token}/redirect', [OrderController::class, 'payRedirect']);
-    Route::match(['get', 'post'], 'orders/{id}/initiate-payment', [OrderController::class, 'initiatePayment']);
-    
-    Route::put('orders/{id}/status', [OrderController::class, 'updateStatus']);
-    Route::put('orders/{id}/check-details', [OrderController::class, 'updateCheckDetails']);
-    Route::delete('orders/{id}', [OrderController::class, 'destroy']);
 
     // Stripe Session Payment & Guest Checkout
     Route::post('create-checkout-session', [StripeCheckoutController::class, 'createSession']);
@@ -103,4 +67,47 @@ Route::prefix('v1/shop')->group(function () {
             'data' => $taxRates,
         ]);
     });
+});
+
+// Admin Shop API Endpoints
+Route::prefix('v1/shop')->middleware(AuthenticateAdmin::class)->group(function () {
+    // Delivery Methods
+    Route::post('delivery-methods', [DeliveryMethodController::class, 'store']);
+    Route::put('delivery-methods/{id}', [DeliveryMethodController::class, 'update']);
+    Route::delete('delivery-methods/{id}', [DeliveryMethodController::class, 'destroy']);
+
+    // Stripe Tax Registrations
+    Route::get('admin/stripe-tax-registrations', [AdminStripeTaxRegistrationController::class, 'index']);
+    Route::post('admin/stripe-tax-registrations', [AdminStripeTaxRegistrationController::class, 'store']);
+    Route::post('admin/stripe-tax-registrations/bulk', [AdminStripeTaxRegistrationController::class, 'bulkAdd']);
+
+    // Tax Analytics & Sales Reports
+    Route::get('admin/tax-reports', [AdminTaxReportController::class, 'index']);
+    Route::get('admin/tax-reports/export-csv', [AdminTaxReportController::class, 'exportCsv']);
+
+    // Categories
+    Route::post('categories', [CategoryController::class, 'store']);
+    Route::put('categories/{id}', [CategoryController::class, 'update']);
+    Route::delete('categories/{id}', [CategoryController::class, 'destroy']);
+
+    // Filters & Filter Groups
+    Route::post('filters', [FilterController::class, 'store']);
+    Route::post('filter-groups', [FilterController::class, 'storeGroup']);
+    Route::delete('filter-groups/{id}', [FilterController::class, 'destroyGroup']);
+    Route::delete('filter-values/{id}', [FilterController::class, 'destroyValue']);
+
+    // Products & S3 Image Upload
+    Route::post('products', [ProductController::class, 'store']);
+    Route::post('upload-image', [ProductController::class, 'uploadImage']);
+    Route::put('products/{id}', [ProductController::class, 'update']);
+    Route::delete('products/{id}', [ProductController::class, 'destroy']);
+
+    // Orders
+    Route::get('orders', [OrderController::class, 'index']);
+    Route::get('orders/{id}', [OrderController::class, 'show']);
+    Route::post('orders/{id}/approve', [OrderController::class, 'approveOrder']);
+    Route::post('orders/{id}/resend-payment-link', [OrderController::class, 'resendPaymentLink']);
+    Route::put('orders/{id}/status', [OrderController::class, 'updateStatus']);
+    Route::put('orders/{id}/check-details', [OrderController::class, 'updateCheckDetails']);
+    Route::delete('orders/{id}', [OrderController::class, 'destroy']);
 });
